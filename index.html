@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="uk" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MediaLab — Industrial</title>
+
+  <!-- Tailwind CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Font близкий к “industrial/mono-grotesk” -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ["Montserrat", "ui-sans-serif", "system-ui"] },
+          borderRadius: { xl: "20px", "2xl": "26px", "3xl": "32px" }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* =========================
+       THEME TOKENS (CSS vars)
+       ========================= */
+    :root{
+      --bg: #0B0B0F;
+      --panel: rgba(255,255,255,.06);
+      --panel2: rgba(255,255,255,.04);
+      --stroke: rgba(255,255,255,.12);
+      --stroke2: rgba(255,255,255,.18);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.65);
+      --muted2: rgba(255,255,255,.52);
+      --accent: #FC9F17;
+      --shadow: 0 20px 60px rgba(0,0,0,.45);
+      --grid: rgba(255,255,255,.06);
+      --noise: rgba(255,255,255,.06);
+    }
+    html[data-theme="light"]{
+      --bg: #F6F6F8;
+      --panel: rgba(0,0,0,.05);
+      --panel2: rgba(0,0,0,.035);
+      --stroke: rgba(0,0,0,.12);
+      --stroke2: rgba(0,0,0,.18);
+      --text: rgba(10,10,14,.92);
+      --muted: rgba(10,10,14,.64);
+      --muted2: rgba(10,10,14,.52);
+      --accent: #FC9F17;
+      --shadow: 0 20px 60px rgba(0,0,0,.18);
+      --grid: rgba(0,0,0,.06);
+      --noise: rgba(0,0,0,.04);
+    }
+
+    body{
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* =========================
+       BACKGROUND (industrial)
+       ========================= */
+    .bg-grid{
+      background-image:
+        linear-gradient(to right, var(--grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+      background-size: 90px 90px;
+      opacity: .6;
+      mask-image: radial-gradient(circle at 50% 20%, rgba(0,0,0,1), rgba(0,0,0,.2) 50%, rgba(0,0,0,0) 80%);
+    }
+    .bg-noise{
+      background-image: radial-gradient(var(--noise) 1px, transparent 1px);
+      background-size: 6px 6px;
+      opacity: .35;
+      mix-blend-mode: overlay;
+      pointer-events: none;
+    }
+
+    /* =========================
+       REVEAL + STAGGER
+       ========================= */
+    .reveal{
+      opacity: 0;
+      transform: translateY(26px) scale(.98);
+      filter: blur(10px);
+      will-change: transform, opacity, filter;
+    }
+    .reveal.is-in{
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      filter: blur(0);
+      transition:
+        opacity .85s ease,
+        transform .85s cubic-bezier(.2,.9,.2,1),
+        filter .85s ease;
+    }
+    .reveal[data-delay]{
+      transition-delay: var(--d, 0ms);
+    }
+
+    /* =========================
+       “Outline big text”
+       ========================= */
+    .stroke-text{
+      -webkit-text-stroke: 1px var(--stroke2);
+      color: transparent;
+    }
+
+    /* =========================
+       Utility “panel”
+       ========================= */
+    .panel{
+      background: var(--panel);
+      border: 1px solid var(--stroke);
+      box-shadow: var(--shadow);
+    }
+    .panel2{
+      background: linear-gradient(to bottom, var(--panel), var(--panel2));
+      border: 1px solid var(--stroke);
+      box-shadow: var(--shadow);
+    }
+
+    /* =========================
+       Small SVG deco style
+       ========================= */
+    .deco{ opacity: .8; filter: drop-shadow(0 20px 50px rgba(0,0,0,.25)); }
+    html[data-theme="light"] .deco{ opacity: .55; }
+
+    /* =========================
+       Progress bar
+       ========================= */
+    #scrollProgress{
+      position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+      background: var(--accent);
+      z-index: 60;
+      box-shadow: 0 0 18px rgba(252,159,23,.35);
+    }
+
+    /* =========================
+       Reduce motion respect
+       ========================= */
+    @media (prefers-reduced-motion: reduce){
+      .reveal{ opacity: 1 !important; transform: none !important; filter: none !important; }
+      .reveal.is-in{ transition: none !important; }
+    }
+  </style>
+</head>
+
+<body class="font-sans antialiased overflow-x-hidden selection:bg-[color:var(--accent)]/25">
+
+  <div id="scrollProgress"></div>
+
+  <!-- BACKGROUND LAYERS -->
+  <div class="fixed inset-0 -z-10">
+    <div class="absolute inset-0 bg-grid"></div>
+    <div class="absolute inset-0 bg-noise"></div>
+
+    <!-- subtle gradients / blobs (parallax) -->
+    <div class="absolute -top-28 -left-28 h-80 w-80 rounded-full blur-3xl"
+         style="background: color-mix(in oklab, var(--accent) 26%, transparent);"
+         data-parallax data-speed="0.14" data-parallax-axis="y"></div>
+
+    <div class="absolute top-24 -right-28 h-96 w-96 rounded-full blur-3xl"
+         style="background: color-mix(in oklab, var(--text) 10%, transparent);"
+         data-parallax data-speed="0.08" data-parallax-axis="y"></div>
+
+    <div class="absolute bottom-0 left-1/2 -translate-x-1/2 h-[520px] w-[920px] rounded-full blur-3xl"
+         style="background: color-mix(in oklab, var(--accent) 14%, transparent);"
+         data-parallax data-speed="0.05" data-parallax-axis="y"></div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-50 backdrop-blur border-b"
+          style="background: color-mix(in oklab, var(--bg) 75%, transparent); border-color: var(--stroke);">
+    <div class="mx-auto max-w-7xl px-4">
+      <div class="flex h-16 items-center justify-between">
+        <a href="#top" class="flex items-baseline gap-3">
+          <span class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">MASTER & Co.</span>
+          <span class="font-extrabold tracking-[0.16em] uppercase">MEDIA LAB</span>
+        </a>
+
+        <nav class="hidden md:flex items-center gap-6 text-sm tracking-wide">
+          <a class="navlink hover:opacity-100 transition" style="color: var(--muted);" href="#about">ПРО НАС</a>
+          <a class="navlink hover:opacity-100 transition" style="color: var(--muted);" href="#events">EVENTS</a>
+          <a class="navlink hover:opacity-100 transition" style="color: var(--muted);" href="#services">ABOUT</a>
+          <a class="navlink hover:opacity-100 transition" style="color: var(--muted);" href="#team">TEAM</a>
+          <a class="navlink hover:opacity-100 transition" style="color: var(--muted);" href="#clients">КЛІЄНТИ</a>
+          <a class="navlink hover:opacity-100 transition" style="color: var(--muted);" href="#contacts">КОНТАКТИ</a>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <!-- Theme toggle -->
+          <button id="themeBtn"
+                  class="h-10 px-3 rounded-xl border text-sm font-semibold transition"
+                  style="border-color: var(--stroke); background: var(--panel2);">
+            <span id="themeLabel">Dark</span>
+          </button>
+
+          <button id="burger"
+                  class="md:hidden h-10 w-10 rounded-xl border transition"
+                  style="border-color: var(--stroke); background: var(--panel2);">
+            <span class="sr-only">menu</span>
+            <svg viewBox="0 0 24 24" class="h-5 w-5 mx-auto" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M4 7h16M4 12h16M4 17h16"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- mobile -->
+      <div id="mobileNav" class="md:hidden hidden pb-4">
+        <div class="grid gap-2 text-sm">
+          <a class="py-2 px-3 rounded-xl hover:opacity-100 transition" style="color: var(--muted);" href="#about">ПРО НАС</a>
+          <a class="py-2 px-3 rounded-xl hover:opacity-100 transition" style="color: var(--muted);" href="#events">EVENTS</a>
+          <a class="py-2 px-3 rounded-xl hover:opacity-100 transition" style="color: var(--muted);" href="#services">ABOUT</a>
+          <a class="py-2 px-3 rounded-xl hover:opacity-100 transition" style="color: var(--muted);" href="#team">TEAM</a>
+          <a class="py-2 px-3 rounded-xl hover:opacity-100 transition" style="color: var(--muted);" href="#clients">КЛІЄНТИ</a>
+          <a class="py-2 px-3 rounded-xl hover:opacity-100 transition" style="color: var(--muted);" href="#contacts">КОНТАКТИ</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section id="top" class="relative">
+    <div class="mx-auto max-w-7xl px-4 pt-14 pb-8 md:pt-20 md:pb-16">
+      <div class="grid lg:grid-cols-12 gap-10 items-start">
+
+        <div class="lg:col-span-7">
+          <div class="reveal">
+            <p class="text-[11px] tracking-[0.34em] uppercase" style="color: var(--muted2);">
+              ЛАБОРАТОРІЯ ЕФЕКТИВНИХ МЕДІА
+            </p>
+
+            <h1 class="mt-4 text-4xl md:text-6xl font-extrabold tracking-[0.12em] uppercase">
+              MEDIA <span style="color: var(--accent);">LAB</span>
+            </h1>
+
+            <!-- social mini chips like FB/TW/YT -->
+            <div class="mt-7 flex flex-wrap items-center gap-2">
+              <a class="inline-flex items-center justify-center h-10 px-4 rounded-full text-xs tracking-[0.22em] uppercase border transition active:scale-[0.98]"
+                 style="border-color: var(--stroke); background: var(--panel2);"
+                 href="#contacts">FB</a>
+              <a class="inline-flex items-center justify-center h-10 px-4 rounded-full text-xs tracking-[0.22em] uppercase border transition active:scale-[0.98]"
+                 style="border-color: var(--stroke); background: var(--panel2);"
+                 href="#contacts">TW</a>
+              <a class="inline-flex items-center justify-center h-10 px-4 rounded-full text-xs tracking-[0.22em] uppercase border transition active:scale-[0.98]"
+                 style="border-color: var(--stroke); background: var(--panel2);"
+                 href="#contacts">YT</a>
+            </div>
+
+            <!-- years line 2016 — 2023 -->
+            <div class="mt-8 flex items-center gap-4 text-sm">
+              <span class="inline-flex items-center gap-2" style="color: var(--muted);">
+                <span class="h-2 w-2 rounded-full" style="background: var(--accent);"></span> 2025
+              </span>
+              <div class="h-px flex-1" style="background: var(--stroke);"></div>
+              <span style="color: var(--muted);">2025+</span>
+            </div>
+
+            <!-- huge outline line -->
+            <div class="mt-6 text-5xl md:text-7xl font-extrabold tracking-[0.08em] stroke-text select-none leading-[0.95]">
+              CREATIVE • MEDIA • DIGITAL
+            </div>
+
+            <div class="mt-9 flex flex-wrap gap-3">
+              <a href="#contacts"
+                 class="inline-flex items-center justify-center rounded-full px-6 py-3 font-semibold transition active:scale-[0.98]"
+                 style="background: var(--accent); color: #0B0B0F;">
+                Залишити контакти
+              </a>
+              <a href="#projects"
+                 class="inline-flex items-center justify-center rounded-full px-6 py-3 border transition active:scale-[0.98]"
+                 style="border-color: var(--stroke); background: var(--panel2); color: var(--text);">
+                Дивитися кейси
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- right “industrial collage” -->
+        <div class="lg:col-span-5">
+          <div class="reveal panel2 rounded-3xl p-5 overflow-hidden"
+               data-parallax data-speed="0.03" data-parallax-axis="y"
+               data-tilt data-tilt-max="6">
+            <!-- deco corner -->
+            <svg class="deco absolute -top-8 -right-8 w-28 h-28" viewBox="0 0 100 100" fill="none">
+              <path d="M10 50 C10 25 25 10 50 10 H90 V50 C90 75 75 90 50 90 H10 Z" stroke="var(--stroke2)" stroke-width="2" opacity=".7"/>
+              <path d="M56 22 H78 V44" stroke="var(--accent)" stroke-width="2" opacity=".9"/>
+            </svg>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-2xl p-4 border" style="border-color: var(--stroke); background: var(--panel2);">
+                <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">FB</p>
+                <p class="mt-2 font-semibold tracking-wide uppercase">SMM</p>
+                <p class="mt-2 text-sm" style="color: var(--muted);">Стратегія + контент</p>
+              </div>
+              <div class="rounded-2xl p-4 border" style="border-color: var(--stroke); background: var(--panel2);">
+                <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">TW</p>
+                <p class="mt-2 font-semibold tracking-wide uppercase">Brand</p>
+                <p class="mt-2 text-sm" style="color: var(--muted);">Айдентика</p>
+              </div>
+              <div class="rounded-2xl p-4 border" style="border-color: var(--stroke); background: var(--panel2);">
+                <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">YT</p>
+                <p class="mt-2 font-semibold tracking-wide uppercase">Video</p>
+                <p class="mt-2 text-sm" style="color: var(--muted);">Продакшн</p>
+              </div>
+              <div class="rounded-2xl p-4 border" style="border-color: var(--stroke); background: var(--panel2);">
+                <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">ADS</p>
+                <p class="mt-2 font-semibold tracking-wide uppercase">Performance</p>
+                <p class="mt-2 text-sm" style="color: var(--muted);">Google / Meta</p>
+              </div>
+            </div>
+
+            <div class="mt-4 rounded-2xl p-4 border"
+                 style="border-color: var(--stroke); background: linear-gradient(to right, var(--panel), transparent);">
+              <p class="text-sm" style="color: var(--muted);">
+                <span class="font-semibold" style="color: var(--accent);">Комплексний підхід:</span>
+                тестуємо → вимірюємо → масштабуємо.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- arrows down (like original) -->
+      <div class="reveal mt-10 flex justify-center">
+        <a href="#about" class="group inline-flex items-center gap-3 transition">
+          <span class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">scroll</span>
+          <span class="inline-flex h-10 w-10 items-center justify-center rounded-full border group-active:scale-[0.98] transition"
+                style="border-color: var(--stroke); background: var(--panel2);">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 5v14" />
+              <path d="M19 12l-7 7-7-7" />
+            </svg>
+          </span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT / “МИ — ДЛЯ ВАС” -->
+  <section id="about" class="py-14 md:py-18 border-t" style="border-color: var(--stroke);">
+    <div class="mx-auto max-w-7xl px-4">
+      <div class="reveal flex items-end justify-between gap-6">
+        <div>
+          <h2 class="text-2xl md:text-3xl font-extrabold tracking-[0.12em] uppercase">МИ — ДЛЯ ВАС</h2>
+        </div>
+
+        <!-- dotted deco -->
+        <svg class="deco hidden md:block w-36 h-12" viewBox="0 0 180 60" fill="none">
+          <g opacity=".85">
+            <circle cx="15" cy="15" r="2" fill="var(--accent)"/>
+            <circle cx="35" cy="15" r="2" fill="var(--accent)"/>
+            <circle cx="55" cy="15" r="2" fill="var(--accent)"/>
+            <circle cx="75" cy="15" r="2" fill="var(--accent)"/>
+            <circle cx="95" cy="15" r="2" fill="var(--accent)"/>
+            <circle cx="115" cy="15" r="2" fill="var(--accent)"/>
+            <circle cx="135" cy="15" r="2" fill="var(--accent)"/>
+            <circle cx="155" cy="15" r="2" fill="var(--accent)"/>
+            <circle cx="175" cy="15" r="2" fill="var(--accent)"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="mt-10 grid md:grid-cols-3 gap-4">
+        <article class="reveal panel2 rounded-3xl p-6 active:scale-[0.985] transition"
+                 data-stagger="1">
+          <div class="flex items-start justify-between">
+            <h3 class="font-bold tracking-wide uppercase">РОБОТА З БРЕНДАМИ</h3>
+            <span class="font-extrabold text-lg" style="color: var(--accent);">1</span>
+          </div>
+          <p class="mt-4 leading-relaxed" style="color: var(--muted);">
+            Створимо новий бренд з нуля.<br/>
+            Підвищимо впізнаваність наявного бренду.<br/>
+            Підготуємо digital рішення для вашого бренду в медіа.
+          </p>
+        </article>
+
+        <article class="reveal panel2 rounded-3xl p-6 active:scale-[0.985] transition"
+                 data-stagger="2">
+          <div class="flex items-start justify-between">
+            <h3 class="font-bold tracking-wide uppercase">РЕКЛАМА</h3>
+            <span class="font-extrabold text-lg" style="color: var(--accent);">2</span>
+          </div>
+          <p class="mt-4 leading-relaxed" style="color: var(--muted);">
+            Запустимо рекламу з нуля на всіх digital і не digital платформах.<br/>
+            Збільшимо ефективність діючих рекламних кампаній.
+          </p>
+        </article>
+
+        <article class="reveal panel2 rounded-3xl p-6 active:scale-[0.985] transition"
+                 data-stagger="3">
+          <div class="flex items-start justify-between">
+            <h3 class="font-bold tracking-wide uppercase">КОМПЛЕКСНИЙ ПІДХІД</h3>
+            <span class="font-extrabold text-lg" style="color: var(--accent);">3</span>
+          </div>
+          <p class="mt-4 leading-relaxed" style="color: var(--muted);">
+            Працюємо у комплексі та відповідаємо за досягнення довгострокових цілей проєкту.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- EVENTS placeholder (чтобы нав совпадал) -->
+  <section id="events" class="py-10 border-t" style="border-color: var(--stroke);">
+    <div class="mx-auto max-w-7xl px-4">
+      <div class="reveal panel2 rounded-3xl p-6 md:p-8">
+        <div class="flex items-start justify-between gap-6">
+          <div>
+            <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">EVENTS</p>
+            <p class="mt-2 text-lg font-bold tracking-wide uppercase">Industrial section</p>
+            <p class="mt-3" style="color: var(--muted);">Якщо на оригіналі є блок івентів — просто підставимо контент.</p>
+          </div>
+          <svg class="deco w-16 h-16" viewBox="0 0 64 64" fill="none">
+            <path d="M10 54V10h44" stroke="var(--stroke2)" stroke-width="2"/>
+            <path d="M20 44l10-12 8 6 8-14" stroke="var(--accent)" stroke-width="2"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section class="py-12 md:py-16 border-t" style="border-color: var(--stroke);">
+    <div class="mx-auto max-w-7xl px-4">
+      <div class="reveal panel2 rounded-3xl p-6 md:p-10">
+        <div class="grid md:grid-cols-3 lg:grid-cols-6 gap-6">
+          <div>
+            <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">запущених проектів з нуля</p>
+            <p class="mt-2 text-4xl md:text-5xl font-extrabold">
+              <span class="counter" data-to="30">0</span>
+            </p>
+          </div>
+
+          <div>
+            <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">задоволених клієнтів</p>
+            <p class="mt-2 text-4xl md:text-5xl font-extrabold">
+              <span class="counter" data-to="99" data-suffix="%">0</span>
+            </p>
+          </div>
+
+          <div>
+            <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">років досвіду в digital сфері</p>
+            <p class="mt-2 text-4xl md:text-5xl font-extrabold">
+              <span class="counter" data-to="6" data-prefix=">">0</span>
+            </p>
+          </div>
+
+          <div>
+            <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">годин на створення контенту</p>
+            <p class="mt-2 text-4xl md:text-5xl font-extrabold">
+              <span class="counter" data-to="500" data-prefix=">">0</span>
+            </p>
+          </div>
+
+          <div>
+            <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">створених сайтів з нуля</p>
+            <p class="mt-2 text-4xl md:text-5xl font-extrabold">
+              <span class="counter" data-to="10">0</span>
+            </p>
+          </div>
+
+          <div>
+            <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">ефективності рекламних кампаній</p>
+            <p class="mt-2 text-4xl md:text-5xl font-extrabold">
+              <span class="counter" data-to="95" data-suffix="%">0</span>
+            </p>
+          </div>
+        </div>
+
+        <p class="mt-8 leading-relaxed max-w-3xl" style="color: var(--muted);">
+          У Facebook, Instagram, Google та на інших digital і не digital платформах.
+          Ми працюємо у комплексі та відповідаємо за досягнення довгострокових цілей проекту.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICES (tabs like original: 1.ПРОСУВАННЯ / 2.БРЕНДИНГ) -->
+  <section id="services" class="py-14 md:py-18 border-t" style="border-color: var(--stroke);">
+    <div class="mx-auto max-w-7xl px-4">
+      <div class="reveal flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+        <div>
+          <h2 class="text-2xl md:text-3xl font-extrabold tracking-[0.12em] uppercase">ОСНОВНІ ПОСЛУГИ</h2>
+        </div>
+
+        <div class="inline-flex rounded-2xl border p-1"
+             style="border-color: var(--stroke); background: var(--panel2);">
+          <button class="tabBtn px-4 py-2 rounded-xl text-sm font-semibold transition"
+                  data-tab="promo">1.ПРОСУВАННЯ</button>
+          <button class="tabBtn px-4 py-2 rounded-xl text-sm font-semibold transition"
+                  data-tab="branding">2.БРЕНДИНГ</button>
+        </div>
+      </div>
+
+      <div class="mt-8 grid lg:grid-cols-12 gap-6">
+        <div class="reveal lg:col-span-5 panel2 rounded-3xl p-6"
+             data-parallax data-speed="0.02" data-parallax-axis="y">
+          <p id="tabDesc" class="text-sm leading-relaxed" style="color: var(--muted);">
+            В рамках якого ми побудуємо для вашого бізнесу сильний бренд і нову філософію...
+          </p>
+
+          <div class="mt-6 space-y-3" id="tabList"></div>
+        </div>
+
+        <div class="reveal lg:col-span-7 panel2 rounded-3xl p-6">
+          <div class="flex items-end justify-between gap-4">
+            <div>
+              <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">ціна</p>
+              <p id="tabPrice" class="mt-1 text-3xl font-extrabold" style="color: var(--accent);">від 3000 грн</p>
+            </div>
+            <a href="#contacts"
+               class="inline-flex items-center justify-center rounded-full px-6 py-3 font-semibold transition active:scale-[0.98]"
+               style="background: var(--accent); color: #0B0B0F;">
+              Замовити
+            </a>
+          </div>
+
+          <div class="mt-7 grid sm:grid-cols-2 gap-4">
+            <div class="rounded-2xl p-5 border" style="border-color: var(--stroke); background: var(--panel2);">
+              <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">Підхід</p>
+              <p class="mt-2 font-semibold">Дані → Гіпотези → Тест → Масштаб</p>
+              <p class="mt-2 text-sm" style="color: var(--muted);">Робимо красиво і вимірювано.</p>
+            </div>
+            <div class="rounded-2xl p-5 border" style="border-color: var(--stroke); background: var(--panel2);">
+              <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">Система</p>
+              <p class="mt-2 font-semibold">Контент + реклама + аналітика</p>
+              <p class="mt-2 text-sm" style="color: var(--muted);">Щоб ріст був стабільним.</p>
+            </div>
+            <div class="rounded-2xl p-5 border" style="border-color: var(--stroke); background: var(--panel2);">
+              <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">Швидкість</p>
+              <p class="mt-2 font-semibold">Запуск за 7–14 днів</p>
+              <p class="mt-2 text-sm" style="color: var(--muted);">Залежить від матеріалів.</p>
+            </div>
+            <div class="rounded-2xl p-5 border" style="border-color: var(--stroke); background: var(--panel2);">
+              <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">Прозорість</p>
+              <p class="mt-2 font-semibold">KPI + звіти</p>
+              <p class="mt-2 text-sm" style="color: var(--muted);">Показуємо що і навіщо.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROJECT 0 (как в оригинале) -->
+      <div class="mt-10 grid lg:grid-cols-12 gap-6">
+        <div class="reveal lg:col-span-8 panel2 rounded-3xl p-7">
+          <h3 class="text-lg font-extrabold tracking-[0.12em] uppercase">3.ПРОЄКТ 0</h3>
+          <p class="mt-3" style="color: var(--muted);">
+            Разом із стратегічним супроводом. Ми використовуємо багатоканальний підхід для взаємодії з цільовими споживачами.
+          </p>
+
+          <ul class="mt-5 space-y-2" style="color: var(--muted);">
+            <li class="flex gap-3"><span style="color: var(--accent);">•</span> Створення бренду (неймінг, концепція, айдентика, стиль тощо).</li>
+            <li class="flex gap-3"><span style="color: var(--accent);">•</span> Розробка маркетингової стратегії.</li>
+            <li class="flex gap-3"><span style="color: var(--accent);">•</span> Створення сайту (за потреби).</li>
+            <li class="flex gap-3"><span style="color: var(--accent);">•</span> Створення та оформлення сторінок у соціальних мережах.</li>
+            <li class="flex gap-3"><span style="color: var(--accent);">•</span> Оформлення бізнес-профілю у Google та додавання точки на карті (за потреби).</li>
+            <li class="flex gap-3"><span style="color: var(--accent);">•</span> Вибір методів та каналів просування.</li>
+          </ul>
+        </div>
+
+        <div class="reveal lg:col-span-4 panel2 rounded-3xl p-7 overflow-hidden"
+             data-parallax data-speed="0.02" data-parallax-axis="y">
+          <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">ціна за комплекс</p>
+          <p class="mt-2 text-4xl font-extrabold" style="color: var(--accent);">Від 30 000 грн.</p>
+
+          <div class="mt-6 rounded-2xl p-4 border" style="border-color: var(--stroke); background: var(--panel2);">
+            <p class="text-sm" style="color: var(--muted);">Підійде, якщо треба “з нуля” + стратегія + ведення.</p>
+          </div>
+
+          <a href="#contacts"
+             class="mt-6 inline-flex w-full items-center justify-center rounded-full px-6 py-3 font-semibold transition active:scale-[0.98]"
+             style="background: var(--accent); color: #0B0B0F;">
+            Обговорити
+          </a>
+
+          <!-- diagonal stripes -->
+          <div class="absolute -right-10 -bottom-10 w-56 h-56 rotate-12 opacity-35"
+               style="background:
+                repeating-linear-gradient(45deg, color-mix(in oklab, var(--accent) 45%, transparent) 0 8px, transparent 8px 18px);">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- EXTRA SERVICES -->
+  <section id="team" class="py-14 md:py-18 border-t" style="border-color: var(--stroke);">
+    <div class="mx-auto max-w-7xl px-4">
+      <div class="reveal">
+        <h2 class="text-2xl md:text-3xl font-extrabold tracking-[0.12em] uppercase">ДОДАТКОВІ<br/>ПОСЛУГИ</h2>
+        <p class="mt-4 max-w-3xl" style="color: var(--muted);">
+          Запропонуємо графічне вирішення задач бізнесу... Підготуємо digital рішення для вашого бізнесу... Створюємо привабливий контент...
+        </p>
+      </div>
+
+      <div class="mt-10 grid md:grid-cols-3 gap-4">
+        <div class="reveal panel2 rounded-3xl p-6 active:scale-[0.985] transition" data-stagger="1" data-tilt data-tilt-max="5">
+          <h3 class="font-bold tracking-wide uppercase">ДИЗАЙН</h3>
+          <p class="mt-3" style="color: var(--muted);">- Логотипи та фірмовий стиль.<br/>- Рекламні продукти (банери, POS-матеріали тощо).</p>
+          <p class="mt-6 text-2xl font-extrabold" style="color: var(--accent);">Від 5000 грн.</p>
+        </div>
+
+        <div class="reveal panel2 rounded-3xl p-6 active:scale-[0.985] transition" data-stagger="2" data-tilt data-tilt-max="5">
+          <h3 class="font-bold tracking-wide uppercase">САЙТ</h3>
+          <p class="mt-3" style="color: var(--muted);">- Розробка сайту (сайт-листівка, корпоративний, персональний сайти тощо).</p>
+          <p class="mt-6 text-2xl font-extrabold" style="color: var(--accent);">Від 300 грн</p>
+          <p class="text-xs mt-1" style="color: var(--muted2);">за готовий продукт.</p>
+        </div>
+
+        <div class="reveal panel2 rounded-3xl p-6 active:scale-[0.985] transition" data-stagger="3" data-tilt data-tilt-max="5">
+          <h3 class="font-bold tracking-wide uppercase">КОНТЕНТ</h3>
+          <p class="mt-3" style="color: var(--muted);">- Копірайтинг (SEO-тексти, контент-плани, наповнення сайтів).<br/>- Фото- та відеозйомка.</p>
+          <p class="mt-6 text-2xl font-extrabold" style="color: var(--accent);">Від 100 грн</p>
+          <p class="text-xs mt-1" style="color: var(--muted2);">за 1000 знаків.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLIENTS -->
+  <section id="clients" class="py-14 md:py-18 border-t" style="border-color: var(--stroke);">
+    <div class="mx-auto max-w-7xl px-4">
+      <div class="reveal flex items-end justify-between gap-6">
+        <div>
+          <h2 class="text-2xl md:text-3xl font-extrabold tracking-[0.12em] uppercase">НАШІ КЛІЄНТИ</h2>
+        </div>
+
+        <!-- arrow deco -->
+        <svg class="deco hidden md:block w-24 h-24" viewBox="0 0 80 80" fill="none">
+          <path d="M10 40h48" stroke="var(--stroke2)" stroke-width="2"/>
+          <path d="M48 26l16 14-16 14" stroke="var(--accent)" stroke-width="2"/>
+          <circle cx="10" cy="40" r="3" fill="var(--accent)" opacity=".9"/>
+        </svg>
+      </div>
+
+      <!-- marquee -->
+      <div class="reveal mt-10 overflow-hidden rounded-3xl border"
+           style="border-color: var(--stroke); background: var(--panel2);">
+        <div id="marquee" class="flex gap-4 whitespace-nowrap py-5 will-change-transform">
+          <div class="logoChip">BUDINVESTCONTACT</div>
+          <div class="logoChip">RACE</div>
+          <div class="logoChip">SZ</div>
+          <div class="logoChip">AMOSOVA</div>
+          <div class="logoChip">KVADRO</div>
+          <div class="logoChip">GEODESY</div>
+          <div class="logoChip">MASTER&CO</div>
+          <div class="logoChip">MEDIA LAB</div>
+        </div>
+      </div>
+
+      <style>
+        .logoChip{
+          display:inline-flex; align-items:center; justify-content:center;
+          height:54px; padding:0 18px;
+          border:1px solid var(--stroke);
+          background: var(--panel2);
+          border-radius: 18px;
+          font-weight: 800;
+          letter-spacing:.10em;
+          color: var(--muted);
+          text-transform: uppercase;
+          font-size: 12px;
+          transition: transform .2s ease, opacity .2s ease;
+        }
+        .logoChip:active{ transform: scale(.98); }
+      </style>
+    </div>
+  </section>
+
+  <!-- PROJECTS (slider like original list + first detailed) -->
+  <section id="projects" class="py-14 md:py-18 border-t" style="border-color: var(--stroke);">
+    <div class="mx-auto max-w-7xl px-4">
+      <div class="reveal flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+        <div>
+          <h2 class="text-2xl md:text-3xl font-extrabold tracking-[0.12em] uppercase">УСПІШНІ ПРОЄКТИ</h2>
+        </div>
+
+        <div class="flex gap-2">
+          <button id="prevProject"
+                  class="h-11 w-11 rounded-2xl border transition active:scale-[0.98]"
+                  style="border-color: var(--stroke); background: var(--panel2);">
+            <span class="sr-only">prev</span>
+            <svg class="h-4 w-4 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15 18l-6-6 6-6"/>
+            </svg>
+          </button>
+
+          <button id="nextProject"
+                  class="h-11 w-11 rounded-2xl border transition active:scale-[0.98]"
+                  style="border-color: var(--stroke); background: var(--panel2);">
+            <span class="sr-only">next</span>
+            <svg class="h-4 w-4 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 18l6-6-6-6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-10">
+        <div class="reveal relative overflow-hidden rounded-3xl border"
+             style="border-color: var(--stroke); background: var(--panel2);">
+          <div id="projectTrack" class="flex transition-transform duration-500 ease-out will-change-transform">
+
+            <!-- Slide 1 (detailed like original BUDINVESTCONTACT) -->
+            <div class="min-w-full p-7 md:p-10">
+              <div class="grid lg:grid-cols-12 gap-8 items-start">
+                <div class="lg:col-span-7">
+                  <h3 class="text-2xl md:text-3xl font-extrabold tracking-[0.10em] uppercase">
+                    BUDINVESTCONTACT
+                  </h3>
+                  <p class="mt-4 leading-relaxed" style="color: var(--muted);">
+                    “Будінвестконтакт” - перший забудовник у Софіївській Борщагівці.
+                    Продаж квартир у житлових комплексах “Сади Вишневі” та “Софіївська Слобідка”.
+                  </p>
+
+                  <p class="mt-6 text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">Виконані задачі:</p>
+                  <ul class="mt-3 space-y-2" style="color: var(--muted);">
+                    <li class="flex gap-3"><span style="color: var(--accent);">•</span> Створення бренду (неймінг, концепція, айдентика, стиль тощо).</li>
+                    <li class="flex gap-3"><span style="color: var(--accent);">•</span> Розробка маркетингової стратегії.</li>
+                    <li class="flex gap-3"><span style="color: var(--accent);">•</span> Створення сайту (за потреби).</li>
+                    <li class="flex gap-3"><span style="color: var(--accent);">•</span> Створення та оформлення сторінок у соціальних мережах.</li>
+                    <li class="flex gap-3"><span style="color: var(--accent);">•</span> Google профіль + точка на карті (за потреби).</li>
+                    <li class="flex gap-3"><span style="color: var(--accent);">•</span> Вибір методів та каналів просування.</li>
+                  </ul>
+
+                  <a class="mt-8 inline-flex items-center justify-center rounded-full px-6 py-3 font-semibold transition active:scale-[0.98]"
+                     style="background: var(--accent); color: #0B0B0F;"
+                     href="https://budinvestcontact.com" target="_blank" rel="noreferrer">
+                    САЙТ
+                  </a>
+                </div>
+
+                <div class="lg:col-span-5">
+                  <div class="rounded-3xl border p-6"
+                       style="border-color: var(--stroke); background: linear-gradient(to bottom, var(--panel), transparent);"
+                       data-parallax data-speed="0.015" data-parallax-axis="y">
+                    <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">Preview</p>
+                    <div class="mt-4 aspect-[4/3] rounded-2xl border grid place-items-center"
+                         style="border-color: var(--stroke); background: var(--panel2); color: var(--muted2);">
+                      IMAGE / MOCKUP
+                    </div>
+                    <p class="mt-4 text-sm" style="color: var(--muted);">
+                      Підстав сюди реальний скрін/мокап кейса — буде 1:1 по відчуттю.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Slide 2 -->
+            <div class="min-w-full p-7 md:p-10">
+              <h3 class="text-2xl md:text-3xl font-extrabold tracking-[0.10em] uppercase">Race</h3>
+              <p class="mt-4 leading-relaxed max-w-4xl" style="color: var(--muted);">
+                We help create specialist portraits, develop ways of personnel training. We develop branding for new companies or rebrand products.
+                Our advantages are company identity, packaging, brand auditing, copywriting, brandbooks, etc.
+              </p>
+            </div>
+
+            <!-- Slide 3 -->
+            <div class="min-w-full p-7 md:p-10">
+              <h3 class="text-2xl md:text-3xl font-extrabold tracking-[0.10em] uppercase">SZ</h3>
+              <p class="mt-4 leading-relaxed max-w-4xl" style="color: var(--muted);">
+                Developing new products and business processes, timeline development, cost estimation, ways of motivation, documentation, and everything that is important for a company.
+              </p>
+            </div>
+
+            <!-- Slide 4 -->
+            <div class="min-w-full p-7 md:p-10">
+              <h3 class="text-2xl md:text-3xl font-extrabold tracking-[0.10em] uppercase">amosova</h3>
+              <p class="mt-4 leading-relaxed max-w-4xl" style="color: var(--muted);">
+                Developing new products and business processes, timeline development, cost estimation, ways of motivation, documentation, and everything that is important for a company.
+              </p>
+            </div>
+
+            <!-- Slide 5 -->
+            <div class="min-w-full p-7 md:p-10">
+              <h3 class="text-2xl md:text-3xl font-extrabold tracking-[0.10em] uppercase">Kvadro</h3>
+              <p class="mt-4 leading-relaxed max-w-4xl" style="color: var(--muted);">
+                Developing new products and business processes, timeline development, cost estimation, ways of motivation, documentation, and everything that is important for a company.
+              </p>
+            </div>
+
+            <!-- Slide 6 -->
+            <div class="min-w-full p-7 md:p-10">
+              <h3 class="text-2xl md:text-3xl font-extrabold tracking-[0.10em] uppercase">geodesy</h3>
+              <p class="mt-4 leading-relaxed max-w-4xl" style="color: var(--muted);">
+                Developing new products and business processes, timeline development, cost estimation, ways of motivation, documentation, and everything that is important for a company.
+              </p>
+            </div>
+
+          </div>
+
+          <!-- progress -->
+          <div class="absolute bottom-4 left-4 right-4">
+            <div class="h-1.5 rounded-full overflow-hidden" style="background: color-mix(in oklab, var(--stroke) 55%, transparent);">
+              <div id="projectProgress" class="h-full w-1/6 transition-all duration-500" style="background: var(--accent);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- small pagination dots (1 2 3 like on original sections) -->
+      <div class="reveal mt-6 flex gap-2 justify-center">
+        <button class="pagerDot h-2.5 w-2.5 rounded-full border" style="border-color: var(--stroke);" data-go="0"></button>
+        <button class="pagerDot h-2.5 w-2.5 rounded-full border" style="border-color: var(--stroke);" data-go="1"></button>
+        <button class="pagerDot h-2.5 w-2.5 rounded-full border" style="border-color: var(--stroke);" data-go="2"></button>
+        <button class="pagerDot h-2.5 w-2.5 rounded-full border" style="border-color: var(--stroke);" data-go="3"></button>
+        <button class="pagerDot h-2.5 w-2.5 rounded-full border" style="border-color: var(--stroke);" data-go="4"></button>
+        <button class="pagerDot h-2.5 w-2.5 rounded-full border" style="border-color: var(--stroke);" data-go="5"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACTS -->
+  <section id="contacts" class="py-14 md:py-18 border-t" style="border-color: var(--stroke);">
+    <div class="mx-auto max-w-7xl px-4">
+      <div class="reveal grid lg:grid-cols-12 gap-6">
+
+        <div class="lg:col-span-6 panel2 rounded-3xl p-7 md:p-10">
+          <h2 class="text-2xl md:text-3xl font-extrabold tracking-[0.12em] uppercase">
+            ЗАЛИШТЕ СВОЇ КОНТАКТИ<br/>І ДАВАЙТЕ ТВОРИТИ
+          </h2>
+
+          <form id="leadForm" class="mt-8 space-y-4" novalidate>
+            <div>
+              <label class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">Ім’я</label>
+              <input name="name" type="text" placeholder="ІМʼЯ"
+                     class="mt-2 w-full rounded-2xl px-4 py-3 outline-none border"
+                     style="background: color-mix(in oklab, var(--bg) 70%, transparent); border-color: var(--stroke); color: var(--text);"
+              />
+              <p class="mt-1 text-xs hidden" style="color:#ff5b5b;" data-err="name">Вкажи ім’я</p>
+            </div>
+
+            <div>
+              <label class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">E-mail</label>
+              <input name="email" type="email" placeholder="E-MAIL"
+                     class="mt-2 w-full rounded-2xl px-4 py-3 outline-none border"
+                     style="background: color-mix(in oklab, var(--bg) 70%, transparent); border-color: var(--stroke); color: var(--text);"
+              />
+              <p class="mt-1 text-xs hidden" style="color:#ff5b5b;" data-err="email">Вкажи коректний email</p>
+            </div>
+
+            <button type="submit"
+                    class="w-full rounded-full px-6 py-3 font-semibold transition active:scale-[0.98]"
+                    style="background: var(--accent); color:#0B0B0F;">
+              Відправити
+            </button>
+
+            <p id="formOk" class="text-sm hidden" style="color:#20c997;">Готово! Ми зв’яжемось з вами.</p>
+          </form>
+        </div>
+
+        <div class="lg:col-span-6 panel2 rounded-3xl p-7 md:p-10">
+          <h3 class="text-xl font-extrabold tracking-[0.12em] uppercase">ДАВАЙТЕ<br/>СПІЛКУВАТИСЯ</h3>
+
+          <div class="mt-6 grid sm:grid-cols-2 gap-4">
+            <a class="rounded-2xl border p-5 transition active:scale-[0.985]"
+               style="border-color: var(--stroke); background: var(--panel2);"
+               href="mailto:office@museum.uk">
+              <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">Email</p>
+              <p class="mt-2 font-semibold">office@museum.uk</p>
+            </a>
+
+            <a class="rounded-2xl border p-5 transition active:scale-[0.985]"
+               style="border-color: var(--stroke); background: var(--panel2);"
+               href="tel:+19999999999">
+              <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">Phone</p>
+              <p class="mt-2 font-semibold">+1 (999) 999-9999</p>
+            </a>
+
+            <a class="rounded-2xl border p-5 transition active:scale-[0.985]"
+               style="border-color: var(--stroke); background: var(--panel2);"
+               href="#top">
+              <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">FB</p>
+              <p class="mt-2 font-semibold">Facebook</p>
+            </a>
+
+            <a class="rounded-2xl border p-5 transition active:scale-[0.985]"
+               style="border-color: var(--stroke); background: var(--panel2);"
+               href="#top">
+              <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">YT</p>
+              <p class="mt-2 font-semibold">YouTube</p>
+            </a>
+          </div>
+
+          <div class="mt-8 rounded-3xl border p-6"
+               style="border-color: var(--stroke); background: linear-gradient(to right, var(--panel), transparent);">
+            <p style="color: var(--muted);">
+              Тут можна додати Telegram/Instagram/адресу. Я лишив структуру як у прикладі.
+            </p>
+          </div>
+
+          <!-- big corner deco -->
+          <svg class="deco absolute hidden lg:block -bottom-10 -right-10 w-48 h-48 opacity-70" viewBox="0 0 160 160" fill="none">
+            <path d="M20 80 C20 40 40 20 80 20 H140 V80 C140 120 120 140 80 140 H20 Z" stroke="var(--stroke2)" stroke-width="3"/>
+            <path d="M90 42 H120 V72" stroke="var(--accent)" stroke-width="3"/>
+          </svg>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="border-t py-10" style="border-color: var(--stroke);">
+    <div class="mx-auto max-w-7xl px-4 flex flex-col md:flex-row items-center justify-between gap-6">
+      <p class="text-[11px] tracking-[0.22em] uppercase" style="color: var(--muted2);">
+        © <span id="year"></span> MEDIA LAB
+      </p>
+
+      <div class="flex items-center gap-4 text-sm" style="color: var(--muted);">
+        <a class="hover:opacity-100 transition" style="opacity:.9" href="#top">Вгору</a>
+        <span style="opacity:.35">|</span>
+        <a class="hover:opacity-100 transition" style="opacity:.9" href="#clients">Клієнти</a>
+        <span style="opacity:.35">|</span>
+        <a class="hover:opacity-100 transition" style="opacity:.9" href="#contacts">Контакти</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
